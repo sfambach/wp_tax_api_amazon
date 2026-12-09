@@ -18,7 +18,7 @@ use Taxmod\Core\Import\Mail\ShopMailParser;
  */
 final class Plugin
 {
-    public const VERSION = '0.0.11';
+    public const VERSION = '0.0.12';
     /**
      * The oldest modeller this release stands on (U3, W1-07): the gate asks it and the notice names it, so the two cannot
      * drift. A plain string — read before the modeller is loaded, it must name none of its classes (outage of 26.11.2026).
@@ -132,7 +132,10 @@ final class Plugin
         $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
         $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
 
-        if ($page !== 'taxmod-settings' || $tab !== self::TAB || ! current_user_can(self::CAPABILITY)) {
+        // D-1741 (09.12.2026): the tab may stand on a logistics page; the modeller says whether it drew it.
+        $shown = method_exists(\Taxmod\WordPress\Admin\SettingsScreen::class, 'shows') && \Taxmod\WordPress\Admin\SettingsScreen::shows(self::TAB);
+
+        if ((! $shown && ($page !== 'taxmod-settings' || $tab !== self::TAB)) || ! current_user_can(self::CAPABILITY)) {
             return;
         }
 
@@ -329,6 +332,7 @@ final class Plugin
 
     private static function tabUrl(): string
     {
-        return admin_url('admin.php?page=taxmod-settings&tab=' . self::TAB);
+        // D-1741 (09.12.2026): the tab stands where the logistics puts it (Logistik › Einstellungen › Module).
+        return (method_exists(\Taxmod\WordPress\Admin\SettingsScreen::class, 'tabUrl') ? \Taxmod\WordPress\Admin\SettingsScreen::tabUrl(self::TAB) : admin_url('admin.php?page=taxmod-settings&tab=' . self::TAB));
     }
 }
