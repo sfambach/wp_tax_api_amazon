@@ -6,6 +6,7 @@ use Taxmod\Core\Import\Money;
 use Taxmod\Core\Import\OrderProposal;
 use Taxmod\Core\Import\ProposalKind;
 use Taxmod\Core\Import\ProposalLine;
+use Taxmod\Core\Renderer\DecimalText;
 
 /**
  * The owner's own Amazon export, one pair of files per year: «amazon_<year>_bestellungen.csv» (one row per order) and
@@ -145,9 +146,9 @@ final class AmazonExportReader
     /** «49,93» → «49.93»; empty or not a number → null. */
     private static function amount(string $value): ?string
     {
-        $value = str_replace(',', '.', trim($value));
+        $value = DecimalText::typed($value);
 
-        return preg_match('/^-?\d+(?:\.\d+)?$/', $value) === 1 ? Money::format((int) Money::toUnits($value)) : null;
+        return $value === null ? null : Money::format((int) Money::toUnits($value));
     }
 
     private static function given(string $value): ?string
