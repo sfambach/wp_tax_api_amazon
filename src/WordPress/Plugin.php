@@ -23,7 +23,8 @@ final class Plugin
      * The oldest modeller this release stands on (U3, W1-07): the gate asks it and the notice names it, so the two cannot
      * drift. A plain string — read before the modeller is loaded, it must name none of its classes (outage of 26.11.2026).
      */
-    public const MIN_MODELLER = '0.2.304';
+    // Screen::title since 0.2.438 (wp-taxonomy-modeler#892).
+    public const MIN_MODELLER = '0.2.438';
 
     /** The REST route an agent fills the queue through, with the files' text instead of an upload. */
     public const ROUTE_NAMESPACE = 'taxapiamazon/v1';
