@@ -102,7 +102,7 @@ final class Plugin
     /** The part «Order export» of the tab; its fields belong to the form uploadForm() prints after the page's own one. */
     public static function render(): string
     {
-        $html = '<h2>' . esc_html__('Order export', 'taxapiamazon') . '</h2><p>'
+        $html = \Taxmod\WordPress\Admin\Screen::title(__('Order export', 'taxapiamazon')) . '<p>'
             . esc_html__('The orders from before the mails: upload the files «amazon_<year>_positionen.csv» and «amazon_<year>_bestellungen.csv» of your export, several at once. Each fetch of the mail import hands the next 100 orders to the inbox; an order the model has already is not proposed again. Taking an order in the inbox is the confirmation — stock and goods receipt follow only from there. The export has no shipping or delivery date, so none is written.', 'taxapiamazon')
             . '</p>';
         $done = get_transient(self::UPLOAD_DONE . get_current_user_id());
@@ -117,12 +117,12 @@ final class Plugin
         }
 
         return $html . '<p>' . ListPage::button(__('Read the files', 'taxapiamazon'), form: self::UPLOAD) . '</p>'
-            . '<table class="form-table" role="presentation">'
-            . '<tr><th scope="row"><label for="taxapiamazon-export-files">' . esc_html__('Files', 'taxapiamazon') . '</label></th>'
-            . '<td>' . ListPage::field(InputKind::Upload, 'export[]', '', ['id' => 'taxapiamazon-export-files', 'form' => self::UPLOAD, 'note' => '.csv,text/csv']) . '</td></tr>'
-            . '<tr><th scope="row"><label for="taxapiamazon-export-since">' . esc_html__('Ordered from', 'taxapiamazon') . '</label></th>'
-            . '<td>' . ListPage::field(InputKind::Moment, 'since', '', ['id' => 'taxapiamazon-export-since', 'form' => self::UPLOAD, 'note' => 'date']) . ' '
-            . '<span class="description">' . esc_html__('Empty: every year.', 'taxapiamazon') . '</span></td></tr></table>';
+            . ListPage::settings([
+                ['label' => __('Files', 'taxapiamazon'), 'for' => 'taxapiamazon-export-files',
+                    'control' => ListPage::field(InputKind::Upload, 'export[]', '', ['id' => 'taxapiamazon-export-files', 'form' => self::UPLOAD, 'note' => '.csv,text/csv'])],
+                ['label' => __('Ordered from', 'taxapiamazon'), 'for' => 'taxapiamazon-export-since', 'hint' => __('Empty: every year.', 'taxapiamazon'),
+                    'control' => ListPage::field(InputKind::Moment, 'since', '', ['id' => 'taxapiamazon-export-since', 'form' => self::UPLOAD, 'note' => 'date'])],
+            ]);
     }
 
     /** The upload form, empty, after the page: a form cannot hold another. */
