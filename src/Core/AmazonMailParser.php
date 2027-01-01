@@ -65,7 +65,7 @@ final class AmazonMailParser extends ShopMailParser implements MultiOrderMailPar
             } elseif (preg_match('/^Menge:\s*(\d+)/', $line, $quantity) === 1 && $k > 0) {
                 $title = self::titleAbove($lines, $k);
                 $price = self::priceBelow($lines, $k);
-                $orders[$current]['items']->add($titles[self::stem($title)] ?? $title, (float) $quantity[1],
+                $orders[$current]['items']->add(self::fullTitle($title, $titles), (float) $quantity[1],
                     $price === null ? null : $price / max(1, (int) $quantity[1]), null);
             } elseif ($line === 'Summe' && preg_match('/^([\d.]+)\s*€$/u', $lines[$k + 1] ?? '', $sum) === 1 && (float) $sum[1] > 0) {
                 $orders[$current]['total'] = $sum[1];
@@ -134,27 +134,50 @@ final class AmazonMailParser extends ShopMailParser implements MultiOrderMailPar
     }
 
     /**
-     * Full titles from the product images' alt texts, keyed by the start the text shows.
+     * The product images' alt texts: the full titles, in the mail's order.
      *
-     * @return array<string, string>
+     * @return list<string>
      */
     private static function fullTitles(string $html): array
     {
         preg_match_all('/<img[^>]+alt="([^"]{12,})"/', $html, $found);
-        $titles = [];
 
-        foreach ($found[1] as $alt) {
-            $alt = html_entity_decode($alt, ENT_QUOTES | ENT_HTML5);
-            $titles[self::stem($alt)] ??= $alt;
-        }
-
-        return $titles;
+        return array_values(array_unique(array_map(static fn (string $alt): string => html_entity_decode($alt, ENT_QUOTES | ENT_HTML5), $found[1])));
     }
 
-    /** What a cut title and its full form share: the first 20 characters, without the «...». */
-    private static function stem(string $title): string
+    /**
+     * The full title that starts with everything the cut title shows. Items of one series share a long start
+     * («SPAX Universalschraube, 3,5 x 16 ...» / «… 3,5 x 12 ...»), so the whole cut text decides, not a fixed
+     * length; with no alt text starting that way the cut title stays.
+     *
+     * @param list<string> $titles
+     */
+    private static function fullTitle(string $title, array $titles): string
     {
-        return mb_substr(rtrim($title, '.… '), 0, 20);
+        $stem = self::squeeze(rtrim($title, '.… '));
+
+        if ($stem === '') {
+            return $title;
+        }
+
+        foreach ($titles as $full) {
+            if (self::squeeze($full) === $stem) {
+                return $full;
+            }
+        }
+
+        foreach ($titles as $full) {
+            if (str_starts_with(self::squeeze($full), $stem)) {
+                return $full;
+            }
+        }
+
+        return $title;
+    }
+
+    private static function squeeze(string $text): string
+    {
+        return trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
     }
 
     /** @param list<\Taxmod\Core\Import\ProposalLine> $lines */
